@@ -12,6 +12,9 @@
   "exports": {
     ".": "./index.js"
   },
+  "scripts": {
+    "test": "node --test"
+  },
   "files": [
     "index.js",
     "README.md"
@@ -19,7 +22,12 @@
   "engines": {
     "node": ">=20"
   },
-  "scripts": {
-    "test": "node --test index.test.mjs"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vasilvestre/opencode-mcp-lazy.git"
+  },
+  "homepage": "https://github.com/vasilvestre/opencode-mcp-lazy#readme",
+  "bugs": {
+    "url": "https://github.com/vasilvestre/opencode-mcp-lazy/issues"
   }
 }

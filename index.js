@@ -1,25 +1,86 @@
 // mcp-lazy — OpenCode v2 plugin.
 //
 // Heavy MCP servers stay disconnected until a session needs them. Every server
-// named in `defer` starts disabled; the model turns one on with the
-// `mcp_enable` tool. The transform reads a Set, so `reload()` re-applies the
-// current state and OpenCode reconciles the connections.
+// named in `defer`, or every server when `defer` is "all", starts disabled; the
+// model turns one on with the `mcp_enable` tool. The transform reads a Set, so
+// `reload()` re-applies the current state and OpenCode reconciles the
+// connections.
+//
+// A disabled server exposes neither tools nor instructions, so its bare name is
+// all the model can guess from. The plugin remembers the tools a server listed
+// the first time it was enabled and appends them to the description, so
+// `tower (tools: nodes, status)` replaces `tower` in every later session.
 
-const DEFAULT_DEFER = ['ha-mcp', 'tower', 'browse']
+const HINT_PREFIX = 'hint/'
+const HINT_TOOLS = 4
+const CAPTURE_TRIES = 20
+const CAPTURE_DELAY = 500
 
-export function isDeferred(name, deferred, active) {
-  return deferred.includes(name) && !active.has(name)
+export function parseDefer(requested) {
+  const names = Array.isArray(requested) ? requested : requested === 'all' ? ['all'] : []
+  return { all: names.includes('all'), names: names.filter((name) => name !== 'all') }
+}
+
+export function isDeferred(name, config, active) {
+  return !active.has(name) && (config.all || config.names.includes(name))
+}
+
+// OpenCode rewrites characters outside [A-Za-z0-9_-] in a server name when it
+// builds the `<server>_<tool>` tool names, so the prefix must be rewritten too.
+export function toolsFromIDs(ids, name) {
+  const prefix = `${name.replace(/[^A-Za-z0-9_-]/g, '_')}_`
+  return ids.filter((id) => id.startsWith(prefix)).map((id) => id.slice(prefix.length))
+}
+
+export function describeServer(name, hint) {
+  const tools = hint?.tools?.slice(0, HINT_TOOLS)
+  return tools?.length ? `${name} (tools: ${tools.join(', ')})` : name
+}
+
+async function listHintTools(ctx, name) {
+  // shortcut: mcp.reload() returns before the catalog lands, so poll for it.
+  // Replace with the MCP catalog event once the plugin API exposes one.
+  for (let attempt = 0; attempt < CAPTURE_TRIES; attempt++) {
+    const tools = toolsFromIDs((await ctx.tool.list()).map((tool) => tool.id), name)
+    if (tools.length) return tools
+    await new Promise((resolve) => setTimeout(resolve, CAPTURE_DELAY))
+  }
+  return []
 }
 
 export default {
   id: 'vasilvestre.opencode-mcp-lazy',
   async setup(ctx) {
-    const deferred = Array.isArray(ctx.options?.defer) ? ctx.options.defer : DEFAULT_DEFER
+    const config = parseDefer(ctx.options?.defer)
+    if (!config.all && !config.names.length) return
+
     const active = new Set()
+    const known = new Set()
+    const hints = new Map()
+
+    const { entries } = await ctx.storage.scan({ prefix: HINT_PREFIX })
+    for (const entry of entries) hints.set(entry.key.slice(HINT_PREFIX.length), entry.value)
+
+    const pending = () => (config.all ? [...known] : config.names).filter((name) => !active.has(name))
+
+    const describe = () =>
+      `Connect a deferred MCP server before using its tools. ` +
+      `Deferred: ${pending().map((name) => describeServer(name, hints.get(name))).join(', ') || 'none'}. ` +
+      `Call this once, then use the server's tools on your next request.`
+
+    const capture = async (name) => {
+      const tools = await listHintTools(ctx, name)
+      if (!tools.length) return
+      hints.set(name, { tools })
+      await ctx.storage.set(HINT_PREFIX + name, { tools })
+      await ctx.tool.reload()
+    }
 
     await ctx.mcp.transform((editor) => {
+      known.clear()
       for (const [name] of editor.list()) {
-        if (isDeferred(name, deferred, active)) {
+        known.add(name)
+        if (isDeferred(name, config, active)) {
           editor.update(name, (server) => {
             server.disabled = true
           })
@@ -28,25 +89,24 @@ export default {
     })
 
     await ctx.tool.transform((editor) => {
+      const names = pending()
       editor.add({
         name: 'mcp_enable',
-        description:
-          `Connect a deferred MCP server before using its tools. ` +
-          `Deferred servers: ${deferred.join(', ') || 'none'}. ` +
-          `Call this once, then use the server's tools on your next request.`,
+        description: describe(),
         options: { codemode: false },
         input: {
           type: 'object',
-          properties: { name: { type: 'string', enum: deferred } },
+          properties: { name: { type: 'string', ...(names.length ? { enum: names } : {}) } },
           required: ['name'],
           additionalProperties: false,
         },
         execute: async ({ name }) => {
-          if (!deferred.includes(name)) {
-            return { content: `${name} is not deferred. Use its tools directly.` }
+          if (!pending().includes(name)) {
+            return { content: `${name} is not a deferred server. Known servers: ${[...known].join(', ') || 'none'}.` }
           }
           active.add(name)
           await ctx.mcp.reload()
+          void capture(name).catch(() => {})
           return { content: `${name} is connected. Its tools appear on the next request.` }
         },
       })
