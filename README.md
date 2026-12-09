@@ -52,4 +52,22 @@ The description of `mcp_enable` changes, so the model picks the right server
 without asking. Hints live in plugin storage, one key per server, and cost one
 poll of the tool list the first time only.
 
+## Measure the savings
+
+A connected server costs its tools plus its instructions on every request. Run
+the same prompt with the same model, once with nothing deferred and once with
+`"defer": "all"`:
+
+```bash
+opencode run --standalone --format json "ok" | grep -o '"input":[0-9]*'
+```
+
+On one machine with 12 servers, the first request took 30565 input tokens with
+every server connected, and 28336 with every server deferred: 2229 tokens per
+session, 7.3%.
+
+Defer only a few servers and the measure moves between runs, because a server
+still connecting when the first request starts contributes nothing that run.
+Compare the two extremes, or wait long enough for the catalog to settle.
+
 Requires OpenCode 2. The plugin has no dependency.
