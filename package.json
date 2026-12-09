@@ -1,0 +1,19 @@
+{
+  "name": "@vasilvestre/opencode-mcp-lazy",
+  "version": "1.0.0",
+  "description": "Keeps heavy MCP servers disconnected in OpenCode v2 until the model asks for one.",
+  "license": "MIT",
+  "author": {
+    "name": "vasilvestre",
+    "url": "https://github.com/vasilvestre"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": ["index.js", "README.md"],
+  "engines": {
+    "node": ">=20"
+  }
+}
