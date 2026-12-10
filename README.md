@@ -13,11 +13,17 @@ mcp_enable({ "name": "ha-mcp" })
 
 ## Install
 
+```bash
+opencode plugin add @vasilvestre/opencode-mcp-lazy
+```
+
+For options, use the object form in `opencode.jsonc`:
+
 ```jsonc
 {
   "plugins": [
     {
-      "package": "./plugins/opencode-mcp-lazy",
+      "package": "@vasilvestre/opencode-mcp-lazy",
       "options": { "defer": ["ha-mcp", "tower", "browse"] }
     }
   ]
