@@ -17,6 +17,10 @@ so their tools and instructions stay out of the context, and registers one tool,
 
 - Only servers named in `defer` are touched. With `"defer": "all"`, every server
   is. A server the user did not defer must stay connected and untouched.
+- A server the config disables with `disabled: true` is not deferred: leave it
+  alone and keep it out of the `mcp_enable` enum. Name those servers in the tool
+  description and answer with "ask the user", so the model stops trying to
+  enable one or editing the config to do it.
 - Disable with `ctx.mcp.transform`, never by removing the entry. The transform
   runs on every catalog build, so a disabled server stays disabled after a reload.
 - `ctx.mcp.reload()` is what actually connects a server. It returns before the

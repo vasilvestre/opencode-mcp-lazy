@@ -39,6 +39,7 @@ Without `options`, the plugin defers nothing and does not register the tool.
 ## Behaviour
 
 - Servers not in `defer` are never touched. With `"all"`, every server is.
+- A server your config disables with `disabled: true` stays off and never appears in the `mcp_enable` enum. The tool names it as disabled and tells the model to ask you.
 - A server stays connected once enabled, for the life of the server process.
 - Enabling runs `ctx.mcp.reload()`, so OpenCode connects the server.
 - The tool list is captured per request: the new tools appear on the next one.

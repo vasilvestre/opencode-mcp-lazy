@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseDefer, isDeferred, toolsFromIDs, describeServer } from './index.js'
+import { parseDefer, isDeferred, toolsFromIDs, describeServer, pendingNames } from './index.js'
 
 test('no defer option defers nothing', () => {
   assert.deepEqual(parseDefer(undefined), { all: false, names: [] })
@@ -49,4 +49,14 @@ test('a server without a remembered hint keeps its bare name', () => {
 test('a remembered hint lists at most four tools', () => {
   const hint = { tools: ['a', 'b', 'c', 'd', 'e'] }
   assert.equal(describeServer('tower', hint), 'tower (tools: a, b, c, d)')
+})
+
+test('a server the config disables is never offered', () => {
+  const config = parseDefer('all')
+  assert.deepEqual(pendingNames(config, ['tower', 'sentry'], new Set(), new Set(['sentry'])), ['tower'])
+})
+
+test('a named server the config disables is dropped from the defer list', () => {
+  const config = parseDefer(['tower', 'sentry'])
+  assert.deepEqual(pendingNames(config, [], new Set(), new Set(['sentry'])), ['tower'])
 })

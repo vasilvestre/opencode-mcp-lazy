@@ -10,6 +10,9 @@
 // all the model can guess from. The plugin remembers the tools a server listed
 // the first time it was enabled and appends them to the description, so
 // `tower (tools: nodes, status)` replaces `tower` in every later session.
+//
+// A server the config already disables stays off and is never offered: the
+// user's own `disabled: true` wins over this plugin.
 
 const HINT_PREFIX = 'hint/'
 const HINT_TOOLS = 4
@@ -23,6 +26,12 @@ export function parseDefer(requested) {
 
 export function isDeferred(name, config, active) {
   return !active.has(name) && (config.all || config.names.includes(name))
+}
+
+// A server the config disables is not deferred: nothing to connect it for.
+export function pendingNames(config, known, active, off) {
+  const names = config.all ? known : config.names
+  return names.filter((name) => !active.has(name) && !off.has(name))
 }
 
 // OpenCode rewrites characters outside [A-Za-z0-9_-] in a server name when it
@@ -56,16 +65,20 @@ export default {
 
     const active = new Set()
     const known = new Set()
+    const off = new Set()
     const hints = new Map()
 
     const { entries } = await ctx.storage.scan({ prefix: HINT_PREFIX })
     for (const entry of entries) hints.set(entry.key.slice(HINT_PREFIX.length), entry.value)
 
-    const pending = () => (config.all ? [...known] : config.names).filter((name) => !active.has(name))
+    const pending = () => pendingNames(config, [...known], active, off)
+
+    const locked = () => [...off].join(', ')
 
     const describe = () =>
       `Connect a deferred MCP server before using its tools. ` +
       `Deferred: ${pending().map((name) => describeServer(name, hints.get(name))).join(', ') || 'none'}. ` +
+      (off.size ? `Disabled in your config, never enable these: ${locked()}. ` : '') +
       `Call this once, then use the server's tools on your next request.`
 
     const capture = async (name) => {
@@ -78,11 +91,16 @@ export default {
 
     await ctx.mcp.transform((editor) => {
       known.clear()
-      for (const [name] of editor.list()) {
+      off.clear()
+      for (const [name, server] of editor.list()) {
+        if (server.disabled) {
+          off.add(name)
+          continue
+        }
         known.add(name)
         if (isDeferred(name, config, active)) {
-          editor.update(name, (server) => {
-            server.disabled = true
+          editor.update(name, (target) => {
+            target.disabled = true
           })
         }
       }
@@ -101,6 +119,9 @@ export default {
           additionalProperties: false,
         },
         execute: async ({ name }) => {
+          if (off.has(name)) {
+            return { content: `${name} is disabled in your config. Ask the user to enable it; do not edit the config yourself.` }
+          }
           if (!pending().includes(name)) {
             return { content: `${name} is not a deferred server. Known servers: ${[...known].join(', ') || 'none'}.` }
           }
