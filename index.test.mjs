@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseDefer, isDeferred, toolsFromIDs, describeServer, pendingNames } from './index.js'
+import plugin, { parseDefer, isDeferred, toolsFromIDs, describeServer, pendingNames } from './index.js'
 
 test('no defer option defers nothing', () => {
   assert.deepEqual(parseDefer(undefined), { all: false, names: [] })
@@ -59,4 +59,36 @@ test('a server the config disables is never offered', () => {
 test('a named server the config disables is dropped from the defer list', () => {
   const config = parseDefer(['tower', 'sentry'])
   assert.deepEqual(pendingNames(config, [], new Set(), new Set(['sentry'])), ['tower'])
+})
+
+test('a second enable of a connected server says so and captures a missing hint', async () => {
+  const added = []
+  const saved = new Map()
+  const ctx = {
+    options: { defer: 'all' },
+    storage: {
+      scan: async () => ({ entries: [] }),
+      set: async (key, value) => { saved.set(key, value) },
+    },
+    mcp: {
+      transform: async (run) => run({ list: () => [['tower', { disabled: false }]], update: () => {} }),
+      reload: async () => {},
+    },
+    tool: {
+      transform: async (run) => run({ add: (tool) => added.push(tool) }),
+      list: async () => [{ id: 'tower_nodes' }],
+      reload: async () => {},
+    },
+  }
+  await plugin.setup(ctx)
+  const tool = added[0]
+  assert.equal(tool.name, 'mcp_enable')
+
+  const first = await tool.execute({ name: 'tower' })
+  assert.match(first.content, /^tower is connected\./)
+  const second = await tool.execute({ name: 'tower' })
+  assert.match(second.content, /^tower is already connected\./)
+
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(saved.get('hint/tower'), { tools: ['nodes'] })
 })

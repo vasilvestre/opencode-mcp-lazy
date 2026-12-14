@@ -122,6 +122,10 @@ export default {
           if (off.has(name)) {
             return { content: `${name} is disabled in your config. Ask the user to enable it; do not edit the config yourself.` }
           }
+          if (active.has(name)) {
+            if (!hints.has(name)) void capture(name).catch(() => {})
+            return { content: `${name} is already connected. Its tools are available.` }
+          }
           if (!pending().includes(name)) {
             return { content: `${name} is not a deferred server. Known servers: ${[...known].join(', ') || 'none'}.` }
           }
