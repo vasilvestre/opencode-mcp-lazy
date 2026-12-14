@@ -107,7 +107,9 @@ export default {
     })
 
     await ctx.tool.transform((editor) => {
-      const names = pending()
+      // Active servers stay in the enum so a second call reaches the
+      // "already connected" answer instead of failing input validation.
+      const names = [...pending(), ...active]
       editor.add({
         name: 'mcp_enable',
         description: describe(),

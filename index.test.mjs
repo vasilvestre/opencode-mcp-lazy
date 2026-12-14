@@ -75,18 +75,27 @@ test('a second enable of a connected server says so and captures a missing hint'
       reload: async () => {},
     },
     tool: {
-      transform: async (run) => run({ add: (tool) => added.push(tool) }),
+      transform: async (run) => { registerTools = run },
       list: async () => [{ id: 'tower_nodes' }],
       reload: async () => {},
     },
   }
+  let registerTools
+  const build = async () => {
+    await registerTools({ add: (next) => added.push(next) })
+    return added.pop()
+  }
   await plugin.setup(ctx)
-  const tool = added[0]
+  const tool = await build()
   assert.equal(tool.name, 'mcp_enable')
+  assert.deepEqual(tool.input.properties.name.enum, ['tower'])
 
   const first = await tool.execute({ name: 'tower' })
   assert.match(first.content, /^tower is connected\./)
-  const second = await tool.execute({ name: 'tower' })
+
+  const again = await build()
+  assert.deepEqual(again.input.properties.name.enum, ['tower'])
+  const second = await again.execute({ name: 'tower' })
   assert.match(second.content, /^tower is already connected\./)
 
   await new Promise((resolve) => setTimeout(resolve, 20))
