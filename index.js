@@ -14,44 +14,16 @@
 // A server the config already disables stays off and is never offered: the
 // user's own `disabled: true` wins over this plugin.
 
-import { appendFileSync, mkdirSync } from 'node:fs'
-import { homedir } from 'node:os'
-import path from 'node:path'
+import { makeLogger } from '@vasilvestre/opencode-plugin-kit'
+
+export { resolveLogTarget } from '@vasilvestre/opencode-plugin-kit'
 
 const HINT_PREFIX = 'hint/'
 const HINT_TOOLS = 4
 const CAPTURE_TRIES = 20
 const CAPTURE_DELAY = 500
-const PLUGIN_ID = 'opencode-mcp-lazy'
 
 // Opt-in metrics: `log` option or OPENCODE_PLUGIN_LOG. Empty means no-op.
-export function resolveLogTarget(value) {
-  if (value === true || value === '1') {
-    return path.join(homedir(), '.local/share/opencode/plugin-metrics.jsonl')
-  }
-  if (typeof value === 'string' && value.length > 0) return value
-  return null
-}
-
-function makeLogger(ctx) {
-  const file = resolveLogTarget(ctx.options?.log ?? process.env.OPENCODE_PLUGIN_LOG)
-  let ready = false
-  return (event, fields) => {
-    if (!file) return
-    try {
-      if (!ready) {
-        mkdirSync(path.dirname(file), { recursive: true })
-        ready = true
-      }
-      appendFileSync(
-        file,
-        JSON.stringify({ ts: new Date().toISOString(), plugin: PLUGIN_ID, event, ...fields }) + '\n',
-      )
-    } catch {
-      // Logging is best-effort and must never break a tool call.
-    }
-  }
-}
 
 export function parseDefer(requested) {
   const names = Array.isArray(requested) ? requested : requested === 'all' ? ['all'] : []
@@ -97,7 +69,7 @@ export default {
     const config = parseDefer(ctx.options?.defer)
     if (!config.all && !config.names.length) return
 
-    const log = makeLogger(ctx)
+    const log = makeLogger('opencode-mcp-lazy', ctx?.options)
     const active = new Set()
     const known = new Set()
     const off = new Set()
