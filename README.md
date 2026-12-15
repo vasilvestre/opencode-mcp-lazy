@@ -77,4 +77,34 @@ Defer only a few servers and the measure moves between runs, because a server
 still connecting when the first request starts contributes nothing that run.
 Compare the two extremes, or wait long enough for the catalog to settle.
 
+## Metrics log
+
+The plugin can append one JSON line per event to a file. Logging is off by default. Set the `log` option in `opencode.jsonc`, or the `OPENCODE_PLUGIN_LOG` environment variable:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "@vasilvestre/opencode-mcp-lazy",
+      "options": { "defer": "all", "log": true }
+    }
+  ]
+}
+```
+
+| `log` value | Target file |
+| --- | --- |
+| absent or empty | nothing is written |
+| `true` or `"1"` | `~/.local/share/opencode/plugin-metrics.jsonl` |
+| any other string | that path |
+
+The `log` option wins over the environment variable. The plugin creates the parent directory on the first write. A write failure is ignored, so logging never breaks a tool call.
+
+Each line has `ts` (ISO 8601), `plugin` (`opencode-mcp-lazy`), `event`, and the fields below:
+
+| `event` | Fields | Meaning |
+| --- | --- | --- |
+| `enable` | `server`, `result` | One `mcp_enable` call. `result` is `connected`, `already_connected`, `not_deferred`, `disabled` or `error` |
+| `hint_captured` | `server`, `tools` | One hint capture run. `tools` is the number of tools found |
+
 Requires OpenCode 2. The plugin has no dependency.
