@@ -107,4 +107,4 @@ Each line has `ts` (ISO 8601), `plugin` (`opencode-mcp-lazy`), `event`, and the 
 | `enable` | `server`, `result` | One `mcp_enable` call. `result` is `connected`, `already_connected`, `not_deferred`, `disabled` or `error` |
 | `hint_captured` | `server`, `tools` | One hint capture run. `tools` is the number of tools found |
 
-Requires OpenCode 2. The plugin has no dependency.
+Requires OpenCode 2. The plugin's single dependency is `@vasilvestre/opencode-plugin-kit`.
