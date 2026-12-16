@@ -30,7 +30,8 @@ so their tools and instructions stay out of the context, and registers one tool,
   `mcp_enable` description so the model knows which server has which tools.
 - Without options the plugin returns from `setup` and registers nothing. Do not
   register `mcp_enable` for a configuration that defers nothing.
-- No dependency outside `node:` builtins.
+- The plugin's single dependency is `@vasilvestre/opencode-plugin-kit`. No other
+  dependency outside `node:` builtins.
 
 ## Before you commit
 
