@@ -121,7 +121,7 @@ export default {
       editor.add({
         name: 'enable',
         description: describe(),
-        options: { namespace: 'mcp', codemode: false },
+        options: { namespace: 'mcp' },
         input: {
           type: 'object',
           properties: { name: { type: 'string', ...(names.length ? { enum: names } : {}) } },
