@@ -119,9 +119,9 @@ export default {
       // "already connected" answer instead of failing input validation.
       const names = [...pending(), ...active]
       editor.add({
-        name: 'mcp_enable',
+        name: 'enable',
         description: describe(),
-        options: { codemode: false },
+        options: { namespace: 'mcp', codemode: false },
         input: {
           type: 'object',
           properties: { name: { type: 'string', ...(names.length ? { enum: names } : {}) } },

@@ -97,7 +97,8 @@ test('a second enable of a connected server says so and captures a missing hint'
   }
   await plugin.setup(ctx)
   const tool = await build()
-  assert.equal(tool.name, 'mcp_enable')
+  assert.equal(tool.name, 'enable')
+  assert.equal(tool.options.namespace, 'mcp')
   assert.deepEqual(tool.input.properties.name.enum, ['tower'])
 
   const first = await tool.execute({ name: 'tower' })
