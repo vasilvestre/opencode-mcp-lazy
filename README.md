@@ -4,6 +4,8 @@ Keeps heavy MCP servers disconnected in OpenCode v2 until the model asks for one
 
 This project is not built by the OpenCode team and is not affiliated with it in any way.
 
+Only OpenCode v2 is supported. OpenCode v1 is not.
+
 A server named in `defer`, or every server when `defer` is `"all"`, starts
 disabled, so its tools never enter the context unused. Calling the `mcp_enable`
 tool connects it:
